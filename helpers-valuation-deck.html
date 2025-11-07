@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helpers Moving & Storage - Valuation Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            overflow: hidden;
+        }
+        
+        .presentation {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        .slide {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: none;
+            background: white;
+            padding: 50px 70px;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+        }
+        
+        .slide-header {
+            border-bottom: 4px solid #c41e3a;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .slide-header h2 {
+            color: #1e3c72;
+            font-size: 36px;
+            font-weight: 600;
+        }
+        
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+        
+        .title-slide {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+        }
+        
+        .title-slide h1 {
+            font-size: 56px;
+            margin-bottom: 30px;
+            color: white;
+        }
+        
+        .title-slide h2 {
+            font-size: 36px;
+            font-weight: 400;
+            margin-bottom: 20px;
+            color: #f0f0f0;
+        }
+        
+        .title-slide p {
+            font-size: 24px;
+            color: #d0d0d0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 15px;
+        }
+        
+        th {
+            background: #1e3c72;
+            color: white;
+            padding: 10px 8px;
+            text-align: right;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        th:first-child {
+            text-align: left;
+        }
+        
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+            text-align: right;
+        }
+        
+        td:first-child {
+            text-align: left;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+        
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .highlight-row {
+            background: #fff3cd !important;
+            font-weight: 700;
+        }
+        
+        .total-row {
+            background: #d4edda !important;
+            font-weight: 700;
+            border-top: 3px solid #28a745;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+        
+        .nav-btn {
+            background: #c41e3a;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .nav-btn:hover {
+            background: #a01729;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .nav-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .slide-counter {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            color: #666;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .draft-watermark {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            color: #dc3545;
+            font-size: 32px;
+            font-weight: 700;
+            z-index: 999;
+            transform: rotate(0deg);
+            opacity: 0.9;
+        }
+        
+        .value-highlight {
+            background: #d4edda;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 20px 0;
+            border: 3px solid #28a745;
+        }
+        
+        .value-highlight h3 {
+            color: #1e3c72;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .value-highlight .amount {
+            color: #28a745;
+            font-size: 42px;
+            font-weight: 700;
+        }
+        
+        .info-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 5px solid #c41e3a;
+        }
+        
+        .info-box h3 {
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+        
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin: 20px 0;
+        }
+        
+        .three-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .metric-box {
+            text-align: center;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .metric-box .label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .metric-box .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #c41e3a;
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation">
+        <div class="draft-watermark">DRAFT</div>
+        
+        <!-- Slide 1: Title -->
+        <div class="slide active title-slide">
+            <div class="slide-content">
+                <h1>HELPERS MOVING & STORAGE</h1>
+                <h2>Business Valuation Analysis</h2>
+                <p>Comprehensive Financial Assessment - Business + Property</p>
+            </div>
+        </div>
+        
+        <!-- Slide 2: Executive Summary -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Executive Summary</h2>
+            </div>
+            <div class="slide-content">
+                <div class="two-col">
+                    <div class="info-box">
+                        <h3>Seller's Asking Price</h3>
+                        <p style="font-size: 18px; margin: 10px 0;">Business Only: <strong style="color: #c41e3a; font-size: 22px;">$900,000</strong></p>
+                        <p style="font-size: 18px; margin: 10px 0;">Property: <strong style="color: #c41e3a; font-size: 22px;">$500,000</strong></p>
+                        <p style="font-size: 20px; margin-top: 15px; padding-top: 15px; border-top: 2px solid #ddd;">
+                            Total Package: <strong style="color: #c41e3a; font-size: 26px;">$1,400,000</strong>
+                        </p>
+                    </div>
+                    
+                    <div class="info-box" style="border-left: 5px solid #28a745;">
+                        <h3>Valuation Methodology</h3>
+                        <p style="font-size: 16px; line-height: 1.8;">
+                            • Discounted Cash Flow (DCF)<br>
+                            • 7-Year Projection Period<br>
+                            • Terminal Value Calculation<br>
+                            • WACC: <strong>14%</strong><br>
+                            • Perpetual Growth: <strong>2%</strong>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="value-highlight" style="margin-top: 30px;">
+                    <h3>DCF Enterprise Value</h3>
+                    <div class="amount">$2,084,000</div>
+                    <p style="color: #666; font-size: 16px; margin-top: 10px;">Business + Property Valuation</p>
+                </div>
+                
+                <div style="background: #e7f3ff; padding: 20px; border-radius: 8px; margin-top: 25px; border-left: 5px solid #2a5298;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #333;">
+                        <strong>Key Insight:</strong> The DCF valuation indicates an enterprise value of $2,084,000, which is approximately <strong style="color: #28a745;">49% higher</strong> than the seller's asking price of $1,400,000. This analysis assumes property ownership with a $750K loan (2.5x 2025 EBITDA leverage).
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 3: Base Revenue Calculation -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>2025E Revenue Baseline</h2>
+            </div>
+            <div class="slide-content">
+                <div class="info-box" style="max-width: 600px; margin: 30px auto;">
+                    <h3>Revenue Calculation Methodology</h3>
+                    <p style="font-size: 18px; line-height: 1.8; margin-top: 15px;">
+                        The 2025 estimated revenue is calculated as the <strong>average of the last 3 years</strong> of historical performance to normalize for any year-over-year fluctuations.
+                    </p>
+                </div>
+                
+                <table style="max-width: 700px; margin: 30px auto;">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Year</th>
+                            <th>Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Year 1 (Historical)</td>
+                            <td>$599,600</td>
+                        </tr>
+                        <tr>
+                            <td>Year 2 (Historical)</td>
+                            <td>$814,800</td>
+                        </tr>
+                        <tr>
+                            <td>Year 3 (Historical)</td>
+                            <td>$609,800</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>3-Year Average</strong></td>
+                            <td><strong>$674,700</strong></td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td><strong>2025E Revenue (LTM 12/2025E)</strong></td>
+                            <td><strong>$674,700</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div style="background: #fff3cd; padding: 20px; border-radius: 8px; margin-top: 30px; max-width: 700px; margin-left: auto; margin-right: auto; border-left: 5px solid #ffc107;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #856404;">
+                        <strong>Note:</strong> This averaging approach provides a normalized baseline that smooths out Year 2's spike ($814.8K) and provides a conservative foundation for forward projections.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 4: Forecast Assumptions -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Base Case Assumptions</h2>
+            </div>
+            <div class="slide-content">
+                <div class="three-col">
+                    <div class="metric-box">
+                        <div class="label">Sales Growth (Annual)</div>
+                        <div class="value">5.6%</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">EBITDA Margin</div>
+                        <div class="value">40%</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Depreciation (% Sales)</div>
+                        <div class="value">4.9%</div>
+                    </div>
+                </div>
+                
+                <table style="margin-top: 30px;">
+                    <thead>
+                        <tr>
+                            <th>Key Metrics</th>
+                            <th>2026</th>
+                            <th>2027</th>
+                            <th>2028</th>
+                            <th>2029</th>
+                            <th>2030</th>
+                            <th>2031</th>
+                            <th>2032</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Sales</td>
+                            <td>$712.7</td>
+                            <td>$752.8</td>
+                            <td>$795.1</td>
+                            <td>$839.8</td>
+                            <td>$887.1</td>
+                            <td>$937.0</td>
+                            <td>$989.7</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td>Adjusted EBITDA</td>
+                            <td>$285.1</td>
+                            <td>$301.1</td>
+                            <td>$318.0</td>
+                            <td>$335.9</td>
+                            <td>$354.8</td>
+                            <td>$374.8</td>
+                            <td>$395.9</td>
+                        </tr>
+                        <tr>
+                            <td>EBITDA Margin</td>
+                            <td>40.0%</td>
+                            <td>40.0%</td>
+                            <td>40.0%</td>
+                            <td>40.0%</td>
+                            <td>40.0%</td>
+                            <td>40.0%</td>
+                            <td>40.0%</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="two-col" style="margin-top: 30px;">
+                    <div class="info-box">
+                        <h3>Valuation Parameters</h3>
+                        <div style="margin-top: 15px;">
+                            <p style="font-size: 16px; margin: 8px 0;">
+                                <span style="color: #666;">Discount Rate (WACC):</span> <strong style="color: #c41e3a; font-size: 20px;">14.0%</strong>
+                            </p>
+                            <p style="font-size: 16px; margin: 8px 0;">
+                                <span style="color: #666;">Terminal Growth:</span> <strong style="color: #c41e3a; font-size: 20px;">2.0%</strong>
+                            </p>
+                            <p style="font-size: 16px; margin: 8px 0;">
+                                <span style="color: #666;">Forecast Period:</span> <strong style="color: #c41e3a; font-size: 20px;">7 Years</strong>
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h3>Loan Structure</h3>
+                        <div style="margin-top: 15px;">
+                            <p style="font-size: 16px; margin: 8px 0;">
+                                <span style="color: #666;">Loan Amount:</span> <strong style="color: #c41e3a; font-size: 20px;">$750,000</strong>
+                            </p>
+                            <p style="font-size: 16px; margin: 8px 0;">
+                                <span style="color: #666;">Leverage Ratio:</span> <strong style="color: #c41e3a; font-size: 20px;">2.5x</strong>
+                            </p>
+                            <p style="font-size: 14px; margin-top: 10px; color: #666;">
+                                (Based on 2025E EBITDA of ~$300K)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 5: Full Financial Forecast -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>7-Year Financial Forecast ($ thousands)</h2>
+            </div>
+            <div class="slide-content">
+                <table style="font-size: 13px;">
+                    <thead>
+                        <tr>
+                            <th>Line Item</th>
+                            <th>LTM 12/2025E</th>
+                            <th>F 2026</th>
+                            <th>F 2027</th>
+                            <th>F 2028</th>
+                            <th>F 2029</th>
+                            <th>F 2030</th>
+                            <th>F 2031</th>
+                            <th>F 2032</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Sales</td>
+                            <td>$674.7</td>
+                            <td>$712.7</td>
+                            <td>$752.8</td>
+                            <td>$795.1</td>
+                            <td>$839.8</td>
+                            <td>$887.1</td>
+                            <td>$937.0</td>
+                            <td>$989.7</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td>Adjusted EBITDA</td>
+                            <td>$292.2</td>
+                            <td>$285.1</td>
+                            <td>$301.1</td>
+                            <td>$318.0</td>
+                            <td>$335.9</td>
+                            <td>$354.8</td>
+                            <td>$374.8</td>
+                            <td>$395.9</td>
+                        </tr>
+                        <tr>
+                            <td>Dep & Amort</td>
+                            <td>($10.0)</td>
+                            <td>($34.6)</td>
+                            <td>($36.5)</td>
+                            <td>($38.6)</td>
+                            <td>($40.8)</td>
+                            <td>($43.0)</td>
+                            <td>($45.5)</td>
+                            <td>($48.0)</td>
+                        </tr>
+                        <tr>
+                            <td>EBIT</td>
+                            <td>$282.2</td>
+                            <td>$250.5</td>
+                            <td>$264.6</td>
+                            <td>$279.5</td>
+                            <td>$295.2</td>
+                            <td>$311.8</td>
+                            <td>$329.3</td>
+                            <td>$347.9</td>
+                        </tr>
+                        <tr>
+                            <td>Interest</td>
+                            <td>-</td>
+                            <td>($58.3)</td>
+                            <td>($57.6)</td>
+                            <td>($56.8)</td>
+                            <td>($55.9)</td>
+                            <td>($55.0)</td>
+                            <td>($54.0)</td>
+                            <td>($52.9)</td>
+                        </tr>
+                        <tr>
+                            <td>EBT</td>
+                            <td>$282.2</td>
+                            <td>$192.2</td>
+                            <td>$207.0</td>
+                            <td>$222.7</td>
+                            <td>$239.3</td>
+                            <td>$256.8</td>
+                            <td>$275.4</td>
+                            <td>$295.0</td>
+                        </tr>
+                        <tr>
+                            <td>Tax @ 25.0%</td>
+                            <td>($70.6)</td>
+                            <td>($48.0)</td>
+                            <td>($51.7)</td>
+                            <td>($55.7)</td>
+                            <td>($59.8)</td>
+                            <td>($64.2)</td>
+                            <td>($68.8)</td>
+                            <td>($73.7)</td>
+                        </tr>
+                        <tr>
+                            <td>Dep & Amort</td>
+                            <td>$10.0</td>
+                            <td>$34.6</td>
+                            <td>$36.5</td>
+                            <td>$38.6</td>
+                            <td>$40.8</td>
+                            <td>$43.0</td>
+                            <td>$45.5</td>
+                            <td>$48.0</td>
+                        </tr>
+                        <tr>
+                            <td>Working Capital Inv.</td>
+                            <td>($1.3)</td>
+                            <td>($0.8)</td>
+                            <td>($0.8)</td>
+                            <td>($0.8)</td>
+                            <td>($0.9)</td>
+                            <td>($0.9)</td>
+                            <td>($1.0)</td>
+                            <td>($1.1)</td>
+                        </tr>
+                        <tr>
+                            <td>Capital Expenditures</td>
+                            <td>($33.7)</td>
+                            <td>($35.6)</td>
+                            <td>($37.6)</td>
+                            <td>($39.8)</td>
+                            <td>($42.0)</td>
+                            <td>($44.4)</td>
+                            <td>($46.8)</td>
+                            <td>($49.5)</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td>Free Cash Flow</td>
+                            <td>$186.6</td>
+                            <td>$142.3</td>
+                            <td>$153.3</td>
+                            <td>$165.0</td>
+                            <td>$177.3</td>
+                            <td>$190.4</td>
+                            <td>$204.1</td>
+                            <td>$218.7</td>
+                        </tr>
+                        <tr>
+                            <td>Debt Repayment</td>
+                            <td>$0.0</td>
+                            <td>($9.3)</td>
+                            <td>($10.1)</td>
+                            <td>($10.9)</td>
+                            <td>($11.8)</td>
+                            <td>($12.7)</td>
+                            <td>($13.7)</td>
+                            <td>($662.1)</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td>Residual Cash Flow</td>
+                            <td>$186.6</td>
+                            <td>$133.0</td>
+                            <td>$143.3</td>
+                            <td>$154.1</td>
+                            <td>$165.6</td>
+                            <td>$177.7</td>
+                            <td>$190.4</td>
+                            <td>($443.4)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin-top: 20px; border-left: 5px solid #ffc107;">
+                    <p style="font-size: 14px; color: #856404;">
+                        <strong>Note:</strong> 2032 Residual Cash Flow is negative due to $662.1K balloon payment on the property loan.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 6: Revenue to EBITDA Bridge -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Revenue to EBITDA Bridge ($ thousands)</h2>
+            </div>
+            <div class="slide-content">
+                <div style="background: #e7f3ff; padding: 20px; border-radius: 8px; margin-bottom: 25px; border-left: 5px solid #2a5298;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #333;">
+                        <strong>Understanding the Income Statement Flow:</strong> This slide shows how revenue translates to EBITDA, then to EBIT, demonstrating the profitability at each level.
+                    </p>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Line Item</th>
+                            <th>2026</th>
+                            <th>2027</th>
+                            <th>2028</th>
+                            <th>2029</th>
+                            <th>2030</th>
+                            <th>2031</th>
+                            <th>2032</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="highlight-row">
+                            <td>Sales (Revenue)</td>
+                            <td>$712.7</td>
+                            <td>$752.8</td>
+                            <td>$795.1</td>
+                            <td>$839.8</td>
+                            <td>$887.1</td>
+                            <td>$937.0</td>
+                            <td>$989.7</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 30px; font-style: italic; color: #666;">Less: Operating Expenses</td>
+                            <td style="color: #666;">($427.6)</td>
+                            <td style="color: #666;">($451.7)</td>
+                            <td style="color: #666;">($477.1)</td>
+                            <td style="color: #666;">($503.9)</td>
+                            <td style="color: #666;">($532.3)</td>
+                            <td style="color: #666;">($562.2)</td>
+                            <td style="color: #666;">($593.8)</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>Adjusted EBITDA</strong></td>
+                            <td><strong>$285.1</strong></td>
+                            <td><strong>$301.1</strong></td>
+                            <td><strong>$318.0</strong></td>
+                            <td><strong>$335.9</strong></td>
+                            <td><strong>$354.8</strong></td>
+                            <td><strong>$374.8</strong></td>
+                            <td><strong>$395.9</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 10px;">EBITDA Margin %</td>
+                            <td><strong>40.0%</strong></td>
+                            <td><strong>40.0%</strong></td>
+                            <td><strong>40.0%</strong></td>
+                            <td><strong>40.0%</strong></td>
+                            <td><strong>40.0%</strong></td>
+                            <td><strong>40.0%</strong></td>
+                            <td><strong>40.0%</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 30px;">Less: Depreciation & Amort.</td>
+                            <td>($34.6)</td>
+                            <td>($36.5)</td>
+                            <td>($38.6)</td>
+                            <td>($40.8)</td>
+                            <td>($43.0)</td>
+                            <td>($45.5)</td>
+                            <td>($48.0)</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>EBIT (Operating Income)</strong></td>
+                            <td><strong>$250.5</strong></td>
+                            <td><strong>$264.6</strong></td>
+                            <td><strong>$279.5</strong></td>
+                            <td><strong>$295.2</strong></td>
+                            <td><strong>$311.8</strong></td>
+                            <td><strong>$329.3</strong></td>
+                            <td><strong>$347.9</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 10px;">EBIT Margin %</td>
+                            <td>35.1%</td>
+                            <td>35.1%</td>
+                            <td>35.1%</td>
+                            <td>35.1%</td>
+                            <td>35.1%</td>
+                            <td>35.1%</td>
+                            <td>35.1%</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="two-col" style="margin-top: 30px;">
+                    <div class="info-box">
+                        <h3>Key Definitions</h3>
+                        <p style="font-size: 15px; line-height: 1.8; margin-top: 10px;">
+                            <strong>EBITDA:</strong> Earnings Before Interest, Taxes, Depreciation & Amortization - measures operational profitability<br><br>
+                            <strong>EBIT:</strong> Earnings Before Interest & Taxes - operating profit after depreciation
+                        </p>
+                    </div>
+                    
+                    <div class="info-box" style="background: #fff3cd; border-left: 5px solid #ffc107;">
+                        <h3>⚠️ Critical Assumption</h3>
+                        <p style="font-size: 15px; line-height: 1.8; margin-top: 10px; color: #856404;">
+                            The <strong>40% EBITDA margin</strong> is a key driver of valuation. This assumes operating expenses remain at 60% of revenue. This must be validated through due diligence.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 7: Unlevered FCF -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Unlevered Free Cash Flow ($ thousands)</h2>
+            </div>
+            <div class="slide-content">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>2026</th>
+                            <th>2027</th>
+                            <th>2028</th>
+                            <th>2029</th>
+                            <th>2030</th>
+                            <th>2031</th>
+                            <th>2032</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>EBIT</td>
+                            <td>$250.5</td>
+                            <td>$264.6</td>
+                            <td>$279.5</td>
+                            <td>$295.2</td>
+                            <td>$311.8</td>
+                            <td>$329.3</td>
+                            <td>$347.9</td>
+                        </tr>
+                        <tr>
+                            <td>Cash Taxes @ 25.0%</td>
+                            <td>($48.0)</td>
+                            <td>($51.7)</td>
+                            <td>($55.7)</td>
+                            <td>($59.8)</td>
+                            <td>($64.2)</td>
+                            <td>($68.8)</td>
+                            <td>($73.7)</td>
+                        </tr>
+                        <tr>
+                            <td>Capital Expenditures</td>
+                            <td>($35.6)</td>
+                            <td>($37.6)</td>
+                            <td>($39.8)</td>
+                            <td>($42.0)</td>
+                            <td>($44.4)</td>
+                            <td>($46.8)</td>
+                            <td>($49.5)</td>
+                        </tr>
+                        <tr>
+                            <td>Depreciation & Amortization</td>
+                            <td>$34.6</td>
+                            <td>$36.5</td>
+                            <td>$38.6</td>
+                            <td>$40.8</td>
+                            <td>$43.0</td>
+                            <td>$45.5</td>
+                            <td>$48.0</td>
+                        </tr>
+                        <tr>
+                            <td>Increase in NWC</td>
+                            <td>($0.8)</td>
+                            <td>($0.8)</td>
+                            <td>($0.8)</td>
+                            <td>($0.9)</td>
+                            <td>($0.9)</td>
+                            <td>($1.0)</td>
+                            <td>($1.1)</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td>Unlevered FCF</td>
+                            <td>$200.6</td>
+                            <td>$210.9</td>
+                            <td>$221.8</td>
+                            <td>$233.2</td>
+                            <td>$245.3</td>
+                            <td>$258.1</td>
+                            <td>$271.6</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="two-col" style="margin-top: 40px;">
+                    <div class="value-highlight">
+                        <h3>Terminal EBITDA</h3>
+                        <div class="amount">$395.9</div>
+                        <p style="color: #666; font-size: 16px; margin-top: 10px;">(Year 2032)</p>
+                    </div>
+                    
+                    <div class="value-highlight">
+                        <h3>Terminal Unlevered FCF</h3>
+                        <div class="amount">$285.8</div>
+                        <p style="color: #666; font-size: 16px; margin-top: 10px;">(Year 2032)</p>
+                    </div>
+                </div>
+                
+                <div style="background: #e7f3ff; padding: 20px; border-radius: 8px; margin-top: 25px; border-left: 5px solid #2a5298;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #333;">
+                        <strong>Key Insight:</strong> Unlevered Free Cash Flow removes the effect of financing decisions, showing the true cash-generating ability of the business. This forms the basis for DCF valuation.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 7: NPV Calculation -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>DCF Valuation Summary</h2>
+            </div>
+            <div class="slide-content">
+                <div class="three-col" style="margin-bottom: 30px;">
+                    <div class="metric-box">
+                        <div class="label">Discount Rate (WACC)</div>
+                        <div class="value">14%</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Terminal Growth Rate</div>
+                        <div class="value">2%</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Projection Period</div>
+                        <div class="value">7 Years</div>
+                    </div>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Valuation Component</th>
+                            <th>Value ($ thousands)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>NPV of Years 1-7 Cash Flows</td>
+                            <td style="font-size: 20px; color: #28a745; font-weight: 700;">$980</td>
+                        </tr>
+                        <tr>
+                            <td>NPV of Terminal Year Cash Flow</td>
+                            <td style="font-size: 20px; color: #28a745; font-weight: 700;">$1,104</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>Enterprise Value</strong></td>
+                            <td style="font-size: 26px; color: #28a745; font-weight: 700;">$2,084</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="value-highlight" style="margin-top: 40px;">
+                    <h3>Indicated Business Value</h3>
+                    <div class="amount">$2,084,000</div>
+                    <p style="color: #666; font-size: 16px; margin-top: 10px;">Business + Property (DCF Method @ 14% WACC, 2% Growth)</p>
+                </div>
+                
+                <div style="background: #d4edda; padding: 20px; border-radius: 8px; margin-top: 25px; border-left: 5px solid #28a745;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #155724;">
+                        <strong>Valuation Result:</strong> The DCF analysis indicates an enterprise value of <strong>$2,084,000</strong>, which represents approximately <strong>49% premium</strong> over the seller's asking price of $1,400,000 for business + property.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 8: Loan Amortization -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>7-Year Balloon Loan Amortization</h2>
+            </div>
+            <div class="slide-content">
+                <div class="info-box" style="max-width: 800px; margin: 0 auto 25px;">
+                    <h3>Loan Structure</h3>
+                    <p style="font-size: 16px; line-height: 1.6; margin-top: 10px;">
+                        <strong>Loan Amount:</strong> $750,000 (2.5x leverage on 2025E EBITDA of ~$300K)<br>
+                        <strong>Structure:</strong> 7-Year Balloon Loan with annual payments of $67,668<br>
+                        <strong>Balloon Payment:</strong> $647,272 due in Year 7 (2032)
+                    </p>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Starting Balance</th>
+                            <th>Annual Payment</th>
+                            <th>Principal Paid</th>
+                            <th>Interest Paid</th>
+                            <th>Ending Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>2025</td>
+                            <td>$0</td>
+                            <td>$730,500</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>$730,500</td>
+                        </tr>
+                        <tr>
+                            <td>2026 (1)</td>
+                            <td>$730,500</td>
+                            <td>$67,668</td>
+                            <td>$9,328</td>
+                            <td>$58,340</td>
+                            <td>$721,172</td>
+                        </tr>
+                        <tr>
+                            <td>2027 (2)</td>
+                            <td>$721,172</td>
+                            <td>$67,668</td>
+                            <td>$10,074</td>
+                            <td>$57,594</td>
+                            <td>$711,098</td>
+                        </tr>
+                        <tr>
+                            <td>2028 (3)</td>
+                            <td>$711,098</td>
+                            <td>$67,668</td>
+                            <td>$10,880</td>
+                            <td>$56,788</td>
+                            <td>$700,218</td>
+                        </tr>
+                        <tr>
+                            <td>2029 (4)</td>
+                            <td>$700,218</td>
+                            <td>$67,668</td>
+                            <td>$11,750</td>
+                            <td>$55,918</td>
+                            <td>$688,468</td>
+                        </tr>
+                        <tr>
+                            <td>2030 (5)</td>
+                            <td>$688,468</td>
+                            <td>$67,668</td>
+                            <td>$12,690</td>
+                            <td>$54,978</td>
+                            <td>$675,778</td>
+                        </tr>
+                        <tr>
+                            <td>2031 (6)</td>
+                            <td>$675,778</td>
+                            <td>$67,668</td>
+                            <td>$13,705</td>
+                            <td>$53,963</td>
+                            <td>$662,073</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td>2032 (7)</td>
+                            <td>$662,073</td>
+                            <td>$67,668</td>
+                            <td>$14,801</td>
+                            <td>$52,867</td>
+                            <td>$647,272</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>BALLOON</strong></td>
+                            <td>$647,272</td>
+                            <td>$647,272</td>
+                            <td>$647,272</td>
+                            <td>-</td>
+                            <td>$0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div style="background: #fff3cd; padding: 20px; border-radius: 8px; margin-top: 25px; border-left: 5px solid #ffc107;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #856404;">
+                        <strong>Important:</strong> The balloon payment of $647,272 in 2032 will require refinancing or a significant cash outlay. This should be factored into long-term planning and strategy.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 9: Valuation Comparison -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Valuation Comparison</h2>
+            </div>
+            <div class="slide-content">
+                <h3 style="color: #1e3c72; margin-bottom: 30px; font-size: 28px; text-align: center;">Asking Price vs. DCF Valuation</h3>
+                
+                <div class="two-col" style="margin: 40px 0;">
+                    <div style="background: #fff3cd; padding: 35px; border-radius: 8px; border-left: 5px solid #ffc107;">
+                        <h4 style="color: #856404; margin-bottom: 20px; font-size: 24px; text-align: center;">Seller's Asking Price</h4>
+                        <p style="font-size: 18px; margin: 15px 0; text-align: center;">Business: <strong style="font-size: 24px;">$900,000</strong></p>
+                        <p style="font-size: 18px; margin: 15px 0; text-align: center;">Property: <strong style="font-size: 24px;">$500,000</strong></p>
+                        <p style="font-size: 22px; padding-top: 20px; border-top: 3px solid #856404; margin-top: 20px; text-align: center;">
+                            <strong style="font-size: 32px; color: #c41e3a;">$1,400,000</strong>
+                        </p>
+                    </div>
+                    
+                    <div style="background: #d4edda; padding: 35px; border-radius: 8px; border-left: 5px solid #28a745;">
+                        <h4 style="color: #155724; margin-bottom: 20px; font-size: 24px; text-align: center;">DCF Valuation</h4>
+                        <p style="font-size: 18px; margin: 15px 0; text-align: center;">NPV (Years 1-7): <strong style="font-size: 24px;">$980,000</strong></p>
+                        <p style="font-size: 18px; margin: 15px 0; text-align: center;">NPV (Terminal): <strong style="font-size: 24px;">$1,104,000</strong></p>
+                        <p style="font-size: 22px; padding-top: 20px; border-top: 3px solid #155724; margin-top: 20px; text-align: center;">
+                            <strong style="font-size: 32px; color: #28a745;">$2,084,000</strong>
+                        </p>
+                    </div>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); padding: 40px; border-radius: 12px; text-align: center; border: 3px solid #28a745;">
+                    <h4 style="color: #155724; margin-bottom: 15px; font-size: 22px;">Valuation Premium</h4>
+                    <p style="font-size: 52px; font-weight: 700; color: #28a745; margin: 20px 0;">+49%</p>
+                    <p style="font-size: 20px; color: #155724; line-height: 1.6;">
+                        The DCF valuation indicates the business + property is worth approximately <strong>$684,000 more</strong> than the asking price
+                    </p>
+                </div>
+                
+                <div style="background: #e7f3ff; padding: 25px; border-radius: 8px; margin-top: 30px; border-left: 5px solid #2a5298;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #333;">
+                        <strong>Note:</strong> This substantial premium is driven by the improved EBITDA margin (40% vs. previous 32.5%), consistent growth projections (5.6% annually), and the terminal value calculation based on perpetual cash flows growing at 2%.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 10: Key Highlights -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Key Valuation Highlights</h2>
+            </div>
+            <div class="slide-content">
+                <h3 style="color: #1e3c72; margin-bottom: 25px; font-size: 26px;">Summary of Findings</h3>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px;">
+                    <div class="info-box">
+                        <h3>📊 Financial Performance</h3>
+                        <ul style="font-size: 16px; line-height: 1.8; margin-top: 15px; padding-left: 20px;">
+                            <li><strong>40% EBITDA margin</strong> maintained throughout forecast</li>
+                            <li>Consistent <strong>5.6% annual revenue growth</strong></li>
+                            <li>2025E revenue of $674.7K based on 3-year average</li>
+                            <li>Strong free cash flow generation</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h3>💰 Valuation Results</h3>
+                        <ul style="font-size: 16px; line-height: 1.8; margin-top: 15px; padding-left: 20px;">
+                            <li>Enterprise Value: <strong>$2,084,000</strong></li>
+                            <li>NPV (Years 1-7): <strong>$980,000</strong></li>
+                            <li>NPV (Terminal): <strong>$1,104,000</strong></li>
+                            <li><strong>49% premium</strong> over asking price</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h3>🏦 Financing Structure</h3>
+                        <ul style="font-size: 16px; line-height: 1.8; margin-top: 15px; padding-left: 20px;">
+                            <li>$750K loan at <strong>2.5x leverage</strong></li>
+                            <li>7-year balloon structure</li>
+                            <li>Annual payment: $67,668</li>
+                            <li>Balloon payment 2032: $647,272</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h3>📈 Valuation Methodology</h3>
+                        <ul style="font-size: 16px; line-height: 1.8; margin-top: 15px; padding-left: 20px;">
+                            <li>Discounted Cash Flow (DCF) approach</li>
+                            <li>WACC: <strong>14%</strong></li>
+                            <li>Terminal growth: <strong>2%</strong></li>
+                            <li>7-year explicit forecast period</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div style="background: #d4edda; padding: 30px; border-radius: 8px; border-left: 5px solid #28a745;">
+                    <h4 style="color: #155724; margin-bottom: 15px; font-size: 22px;">Bottom Line</h4>
+                    <p style="font-size: 18px; line-height: 1.8; color: #155724;">
+                        Based on the DCF analysis, <strong>Helpers Moving & Storage</strong> demonstrates strong value creation potential. The enterprise value of <strong>$2,084,000</strong> significantly exceeds the seller's asking price of $1,400,000, suggesting this could be an attractive investment opportunity at the current asking price, assuming the forecasted assumptions hold true.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 11: Considerations & Next Steps -->
+        <div class="slide">
+            <div class="slide-header">
+                <h2>Important Considerations & Next Steps</h2>
+            </div>
+            <div class="slide-content">
+                <h3 style="color: #1e3c72; margin-bottom: 25px; font-size: 26px;">Key Factors to Consider</h3>
+                
+                <div class="two-col">
+                    <div class="info-box">
+                        <h3>⚠️ Risks & Considerations</h3>
+                        <ul style="font-size: 15px; line-height: 1.8; margin-top: 15px; padding-left: 20px;">
+                            <li><strong>Balloon payment risk:</strong> $647K due in 2032</li>
+                            <li><strong>EBITDA margin assumption:</strong> 40% needs validation</li>
+                            <li><strong>Growth sustainability:</strong> Can 5.6% be maintained?</li>
+                            <li><strong>Market conditions:</strong> Economic factors affecting moving industry</li>
+                            <li><strong>Competition:</strong> Local market dynamics</li>
+                            <li><strong>Management transition:</strong> Key person dependencies</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h3>✅ Recommended Due Diligence</h3>
+                        <ul style="font-size: 15px; line-height: 1.8; margin-top: 15px; padding-left: 20px;">
+                            <li>Verify historical financial statements (3+ years)</li>
+                            <li>Validate customer concentration and retention</li>
+                            <li>Confirm EBITDA margin sustainability at 40%</li>
+                            <li>Property appraisal and condition assessment</li>
+                            <li>Review contracts, leases, and commitments</li>
+                            <li>Assess competitive landscape and market position</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 30px;">
+                    <div class="info-box">
+                        <h3>🎯 Sensitivity Analysis Recommendations</h3>
+                        <p style="font-size: 15px; line-height: 1.8; margin-top: 15px;">
+                            To better understand valuation range, consider running scenarios with:
+                        </p>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 15px;">
+                            <div style="background: white; padding: 15px; border-radius: 5px;">
+                                <strong>WACC Range:</strong><br>12% - 16%
+                            </div>
+                            <div style="background: white; padding: 15px; border-radius: 5px;">
+                                <strong>Growth Range:</strong><br>3% - 7%
+                            </div>
+                            <div style="background: white; padding: 15px; border-radius: 5px;">
+                                <strong>EBITDA Margin:</strong><br>35% - 45%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: #fff3cd; padding: 25px; border-radius: 8px; margin-top: 25px; border-left: 5px solid #ffc107;">
+                    <p style="font-size: 16px; line-height: 1.6; color: #856404;">
+                        <strong>Recommendation:</strong> While the DCF valuation suggests significant upside, it's critical to validate all assumptions through thorough due diligence before proceeding with the acquisition. Pay particular attention to the sustainability of the 40% EBITDA margin and the refinancing strategy for the 2032 balloon payment.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Final Slide -->
+        <div class="slide title-slide">
+            <div class="slide-content">
+                <h1>THANK YOU</h1>
+                <h2 style="color: #f0f0f0; margin-top: 30px;">Questions & Discussion</h2>
+                <p style="margin-top: 20px; font-size: 20px;">Helpers Moving & Storage - Valuation Analysis</p>
+                <p style="margin-top: 40px; font-size: 18px; color: #d0d0d0;">Enterprise Value: $2,084,000 (Business + Property)</p>
+                
+                <div style="margin-top: 60px; padding: 30px; background: rgba(255,255,255,0.1); border-radius: 12px; border: 2px solid rgba(255,255,255,0.3);">
+                    <p style="font-size: 20px; color: #f0f0f0; line-height: 1.8;">
+                        <strong>Alternative Valuation Available:</strong><br>
+                        If you would like to see a valuation for the<br>
+                        <strong style="font-size: 24px; color: #fff;">BUSINESS ONLY</strong><br>
+                        (without property ownership),<br>
+                        we can prepare that analysis for your review.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="slide-counter">
+        <span id="current-slide">1</span> / <span id="total-slides">13</span>
+    </div>
+    
+    <div class="navigation">
+        <button class="nav-btn" id="prev-btn" onclick="changeSlide(-1)">← Previous</button>
+        <button class="nav-btn" id="next-btn" onclick="changeSlide(1)">Next →</button>
+    </div>
+    
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        
+        document.getElementById('total-slides').textContent = totalSlides;
+        
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            
+            document.getElementById('current-slide').textContent = currentSlide + 1;
+            
+            document.getElementById('prev-btn').disabled = currentSlide === 0;
+            document.getElementById('next-btn').disabled = currentSlide === totalSlides - 1;
+        }
+        
+        function changeSlide(direction) {
+            showSlide(currentSlide + direction);
+        }
+        
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+            if (e.key === 'ArrowRight') changeSlide(1);
+        });
+        
+        showSlide(0);
+    </script>
+</body>
+</html>
